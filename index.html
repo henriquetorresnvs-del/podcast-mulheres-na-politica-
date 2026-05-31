@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Podcast — Mesa Redonda</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card: #0f3460;
+    --card-active: #1a4a80;
+    --accent: #e94560;
+    --green: #00d46a;
+    --text: #e8eaf0;
+    --muted: #8892a4;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0;
+  }
+
+  /* Top bar */
+  .topbar {
+    width: 100%;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .topbar-title { font-size: 15px; font-weight: 500; letter-spacing: 0.02em; }
+  .topbar-sub { font-size: 12px; color: var(--muted); }
+  .topbar-time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Grid de participantes */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    padding: 28px 32px;
+    width: 100%;
+    max-width: 900px;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    border: 2px solid transparent;
+    padding: 28px 20px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    transition: border-color 0.3s, background 0.3s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card.active {
+    border-color: var(--green);
+    background: var(--card-active);
+    transform: scale(1.03);
+  }
+
+  /* Avatar */
+  .avatar-wrap {
+    position: relative;
+    width: 72px;
+    height: 72px;
+  }
+  .avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 600;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Ripple de voz */
+  .ripple {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: var(--green);
+    opacity: 0;
+    z-index: 0;
+  }
+  .card.active .ripple {
+    animation: ripple 1.4s ease-out infinite;
+  }
+  @keyframes ripple {
+    0% { transform: translate(-50%,-50%) scale(1); opacity: 0.4; }
+    100% { transform: translate(-50%,-50%) scale(2.2); opacity: 0; }
+  }
+  .card.active .ripple:nth-child(2) { animation-delay: 0.5s; }
+
+  .name {
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .role {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: -10px;
+  }
+
+  /* Indicador de mic */
+  .mic-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.05);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .card.active .mic-badge {
+    color: var(--green);
+    background: rgba(0,212,106,0.12);
+  }
+  .mic-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .card.active .mic-dot {
+    background: var(--green);
+    animation: blink 0.8s infinite;
+  }
+
+  /* Barra de ondas de voz */
+  .waves {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 20px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .card.active .waves { opacity: 1; }
+  .wave-bar {
+    width: 3px;
+    background: var(--green);
+    border-radius: 2px;
+    animation: wave 0.8s ease-in-out infinite alternate;
+  }
+  .wave-bar:nth-child(1) { animation-duration: 0.6s; }
+  .wave-bar:nth-child(2) { animation-duration: 0.9s; animation-delay: 0.1s; }
+  .wave-bar:nth-child(3) { animation-duration: 0.7s; animation-delay: 0.2s; }
+  .wave-bar:nth-child(4) { animation-duration: 1.0s; animation-delay: 0.05s; }
+  .wave-bar:nth-child(5) { animation-duration: 0.65s; animation-delay: 0.15s; }
+  @keyframes wave {
+    from { height: 3px; }
+    to { height: 18px; }
+  }
+
+  /* Botão play */
+  .play-btn {
+    margin-top: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 10px 28px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.2s;
+  }
+  .play-btn:hover { background: rgba(255,255,255,0.08); }
+  .play-btn svg { width: 18px; height: 18px; }
+
+  /* Progress bar */
+  .progress-wrap {
+    width: 100%;
+    max-width: 900px;
+    padding: 0 32px 24px;
+  }
+  .progress-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  /* Status */
+  .status-bar {
+    font-size: 13px;
+    color: var(--muted);
+    padding: 0 32px 32px;
+    text-align: center;
+    max-width: 900px;
+    width: 100%;
+  }
+  .status-bar span { color: var(--text); font-weight: 500; }
+
+  /* Bottom controls */
+  .controls {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .ctrl-btn {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--text);
+    transition: background 0.2s;
+  }
+  .ctrl-btn:hover {
+    background: rgba(255,255,255,0.15);
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-dot"></div>
+    <div>
+      <div class="topbar-title">🎙️ Podcast — Mais Mulheres na Política</div>
+      <div class="topbar-sub">6 participantes</div>
+    </div>
+  </div>
+  <div class="topbar-time" id="clock">00:00</div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span id="prog-name">Aguardando...</span>
+    <span id="prog-time">00:00 / 00:00</span>
+  </div>
+  <div class="progress-track" id="prog-track" onclick="seekAudio(event)" style="cursor: pointer; height: 8px; background: rgba(255,255,255,0.1);">
+    <div class="progress-fill" id="prog-fill" style="width: 0%; transition: width 0.1s;"></div>
+  </div>
+</div>
+
+<div class="status-bar" id="status-bar">
+  Clique em <span>▶ Iniciar Podcast</span> para começar
+</div>
+
+<div style="text-align:center; padding: 0 0 100px;">
+  <button class="play-btn" id="start-btn" onclick="startPodcast()">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    Iniciar Podcast
+  </button>
+</div>
+
+<div class="controls">
+  <div class="ctrl-btn" onclick="tocarAnterior()" title="Pessoa Anterior">⏮️</div>
+  <div class="ctrl-btn" onclick="voltarAudio()" title="Voltar 10 segundos">⏪</div>
+  <div class="ctrl-btn" id="btn-pause" onclick="pausarAudio()" style="font-size: 20px;" title="Pausar / Continuar">⏸️</div>
+  <div class="ctrl-btn" onclick="avancarAudio()" title="Avançar 10 segundos">⏩</div>
+  <div class="ctrl-btn" onclick="tocarProximo()" title="Próxima Pessoa">⏭️</div>
+  
+  <div class="ctrl-btn" onclick="location.reload()" style="margin-left: 10px;" title="Reiniciar Apresentação">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+      <path d="M3 3v5h5"/>
+    </svg>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 1. LISTA DE ROSTOS NA TELA (Mantenha sempre 6 aqui)
+// ==========================================
+const participantes = [
+  { id: "henrique", name: "HENRIQUE", role: "Host", color: "#e94560", initials: "HE" },
+  { id: "jose", name: "José", role: "Convidado", color: "#f5a623", initials: "JO" },
+  { id: "viana", name: "Viana", role: "Convidado", color: "#7ed321", initials: "VI" },
+  { id: "mileyse", name: "Mileyse", role: "Convidada", color: "#bd10e0", initials: "MI" },
+  { id: "clarisse", name: "Clarisse", role: "Convidada", color: "#00d46a", initials: "CL" },
+  
+];
+
+// ==========================================
+// 2. A PLAYLIST DE ÁUDIOS (A ordem que eles vão tocar)
+// ==========================================
+// Note que você (id: "henrique") aparece duas vezes seguidas!
+const playlist = [
+  { id: "henrique", file: "COMEÇO DO PODCAST HENRIQUE.mp4" },
+  { id: "jose", file: "AUDIO JOSÉ.mp4" },
+  { id: "viana", file: "AUDIO VIANA.mp4" },
+  { id: "henrique", file: "AUDIO HENRIQUE.mp4" },
+  { id: "mileyse", file: "audio mileyse.mp4" },
+  { id: "clarisse", file: "AUDIOI CLARISS.mp4" },
+];
+
+
+// ==========================================
+// A PARTIR DAQUI O CÓDIGO FAZ TUDO SOZINHO
+// ==========================================
+const grid = document.getElementById('grid');
+
+// 1. Gera as "câmeras" de quem tá na chamada
+participantes.forEach((p) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'card-' + p.id;
+  card.innerHTML = `
+    <div class="avatar-wrap">
+      <div class="ripple"></div>
+      <div class="ripple"></div>
+      <div class="avatar" style="background:${p.color}22; border: 2px solid ${p.color}44; color:${p.color}">${p.initials}</div>
+    </div>
+    <div class="name">${p.name}</div>
+    <div class="role">${p.role}</div>
+    <div class="waves">
+      <div class="wave-bar" style="background:${p.color}"></div>
+      <div class="wave-bar" style="background:${p.color}"></div>
+      <div class="wave-bar" style="background:${p.color}"></div>
+      <div class="wave-bar" style="background:${p.color}"></div>
+      <div class="wave-bar" style="background:${p.color}"></div>
+    </div>
+    <div class="mic-badge">
+      <div class="mic-dot"></div>
+      <span>mic</span>
+    </div>
+  `;
+  grid.appendChild(card);
+});
+
+// 2. Prepara os áudios
+const audios = playlist.map(item => {
+  const audio = new Audio(item.file);
+  audio.preload = "metadata";
+  return {
+    audio: audio,
+    participantId: item.id
+  };
+});
+
+let currentIndex = -1;
+let startTime = null;
+let clockInterval = null;
+let progressInterval = null;
+
+function formatTime(seconds) {
+  if (isNaN(seconds) || !isFinite(seconds)) return "00:00";
+  const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+  const s = Math.floor(seconds % 60).toString().padStart(2, '0');
+  return m + ":" + s;
+}
+
+function updateClock() {
+  if (!startTime) return;
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  const s = String(elapsed % 60).padStart(2, '0');
+  document.getElementById('clock').textContent = m + ':' + s;
+}
+
+function updateProgress() {
+  if (currentIndex >= 0 && currentIndex < audios.length) {
+    const obj = audios[currentIndex];
+    if (obj.audio.duration) {
+      const percent = (obj.audio.currentTime / obj.audio.duration) * 100;
+      document.getElementById('prog-fill').style.width = percent + '%';
+      document.getElementById('prog-time').textContent = formatTime(obj.audio.currentTime) + ' / ' + formatTime(obj.audio.duration);
+    }
+  }
+}
+
+function seekAudio(e) {
+  if (currentIndex === -1 || currentIndex >= audios.length) return;
+  const track = document.getElementById('prog-track');
+  const rect = track.getBoundingClientRect();
+  const clickX = e.clientX - rect.left;
+  const percent = clickX / rect.width;
+  
+  const obj = audios[currentIndex];
+  if (obj.audio.duration) {
+    obj.audio.currentTime = percent * obj.audio.duration;
+  }
+}
+
+function setActive(i) {
+  if (i < 0 || i >= audios.length) return;
+  
+  const currentPId = audios[i].participantId;
+  const pInfo = participantes.find(p => p.id === currentPId);
+  
+  // Remove luz verde de todo mundo
+  participantes.forEach(p => {
+    document.getElementById('card-' + p.id).classList.remove('active');
+  });
+  
+  // Acende só quem tá falando
+  document.getElementById('card-' + currentPId).classList.add('active');
+  document.getElementById('prog-name').textContent = '🎙️ Falando: ' + pInfo.name;
+  document.getElementById('status-bar').innerHTML = `<span>${pInfo.name}</span> está falando...`;
+}
+
+function playNext(i) {
+  if (i >= audios.length || i < 0) {
+    document.getElementById('status-bar').innerHTML = '✅ Apresentação finalizada! Obrigado a todos.';
+    document.getElementById('prog-name').textContent = 'Concluído';
+    document.getElementById('prog-fill').style.width = '100%';
+    document.getElementById('prog-time').textContent = '';
+    clearInterval(clockInterval);
+    clearInterval(progressInterval);
+    
+    participantes.forEach(p => {
+      document.getElementById('card-' + p.id).classList.remove('active');
+    });
+    return;
+  }
+  
+  currentIndex = i;
+  setActive(i);
+  const currentObj = audios[i];
+  
+  currentObj.audio.currentTime = 0;
+  currentObj.audio.play().then(() => {
+    document.getElementById('btn-pause').innerHTML = '⏸️';
+    currentObj.audio.onended = () => playNext(i + 1);
+  }).catch(e => {
+    console.warn('Erro ao tocar áudio:', e);
+  });
+}
+
+function startPodcast() {
+  document.getElementById('start-btn').style.display = 'none';
+  startTime = Date.now();
+  clockInterval = setInterval(updateClock, 1000);
+  progressInterval = setInterval(updateProgress, 100);
+  playNext(0);
+}
+
+// === CONTROLES DO PLAYER ===
+function pausarAudio() {
+  if (currentIndex === -1 || currentIndex >= audios.length) return;
+  const obj = audios[currentIndex];
+  const btnPause = document.getElementById('btn-pause');
+  
+  if (obj.audio.paused) {
+    obj.audio.play();
+    btnPause.innerHTML = '⏸️';
+    document.getElementById('card-' + obj.participantId).classList.add('active');
+  } else {
+    obj.audio.pause();
+    btnPause.innerHTML = '▶️';
+    document.getElementById('card-' + obj.participantId).classList.remove('active');
+  }
+}
+
+function voltarAudio() {
+  if (currentIndex === -1 || currentIndex >= audios.length) return;
+  const obj = audios[currentIndex];
+  obj.audio.currentTime = Math.max(0, obj.audio.currentTime - 10);
+}
+
+function avancarAudio() {
+  if (currentIndex === -1 || currentIndex >= audios.length) return;
+  const obj = audios[currentIndex];
+  obj.audio.currentTime = Math.min(obj.audio.duration, obj.audio.currentTime + 10);
+}
+
+function tocarAnterior() {
+  if (currentIndex > 0) {
+    audios[currentIndex].audio.pause();
+    audios[currentIndex].audio.currentTime = 0;
+    playNext(currentIndex - 1);
+  } else if (currentIndex === 0) {
+    audios[currentIndex].audio.currentTime = 0;
+  }
+}
+
+function tocarProximo() {
+  if (currentIndex >= 0 && currentIndex < audios.length - 1) {
+    audios[currentIndex].audio.pause();
+    audios[currentIndex].audio.currentTime = 0;
+    playNext(currentIndex + 1);
+  }
+}
+</script>
+</body>
+</html>
